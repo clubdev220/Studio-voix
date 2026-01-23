@@ -1,14 +1,14 @@
+
 import { Service, ServiceType } from './types';
 
 export const CURRENCY = "FCFA";
 export const DEPOSIT_PERCENTAGE = 0.40;
 
-// Configuration EmailJS
-// REMPLACEZ CES VALEURS PAR CELLES DE VOTRE COMPTE EMAILJS
+// Configuration EmailJS via variables d'environnement
 export const EMAILJS_CONFIG = {
-  SERVICE_ID: "service_itholgb",   // Remplacez par votre ID (ex: service_gmail)
-  TEMPLATE_ID: "template_5smdg6c", // Remplacez par votre ID (ex: template_abc)
-  PUBLIC_KEY: "FRA0lpAgD6LaYbddp"    // Remplacez par votre clé (ex: user_xyz)
+  SERVICE_ID: process.env.EMAILJS_SERVICE_ID || "",
+  TEMPLATE_ID: process.env.EMAILJS_TEMPLATE_ID || "",
+  PUBLIC_KEY: process.env.EMAILJS_PUBLIC_KEY || ""
 };
 
 export const SERVICES: Service[] = [
@@ -57,8 +57,4 @@ export const SERVICES: Service[] = [
     iconName: 'Users',
     requiresEngineer: false
   }
-];
-
-export const MOCK_BOOKINGS = [
-  // ... vos mock bookings ...
 ];

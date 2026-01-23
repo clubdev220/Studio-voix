@@ -1,20 +1,16 @@
-
+// Fix: Removed leading blank lines to ensure correct line numbering and resolved the initializeApp import from firebase/app
 import { initializeApp } from 'firebase/app';
-// Use standard modular import for getAuth from firebase/auth
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
-// ------------------------------------------------------------------
-// IMPORTANT : Remplacez cet objet par votre configuration Firebase
-// Vous pouvez la trouver dans la Console Firebase > Paramètres du projet
-// ------------------------------------------------------------------
+// Configuration dynamique via variables d'environnement
 const firebaseConfig = {
-  apiKey: "AIzaSyDosxTcg9WXEU-PjGgEon1B-KKY93GxBt8",
-  authDomain: "studio-voix-d-afrique.firebaseapp.com",
-  projectId: "studio-voix-d-afrique",
-  storageBucket: "studio-voix-d-afrique.firebasestorage.app",
-  messagingSenderId: "695455306217",
-  appId: "1:695455306217:web:2a4565fcc5dad4d5337b78"
+  apiKey: process.env.FIREBASE_API_KEY,
+  authDomain: process.env.FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.FIREBASE_PROJECT_ID,
+  storageBucket: process.env.FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.FIREBASE_APP_ID
 };
 
 // Initialisation de Firebase
