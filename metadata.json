@@ -1,0 +1,5 @@
+{
+  "name": "Studio Voix d'Afrique - Reservation System",
+  "description": "Système de réservation professionnel pour le Studio Voix d'Afrique. Gestion des créneaux, acomptes (40%) et tableau de bord administratif.",
+  "requestFramePermissions": []
+}
