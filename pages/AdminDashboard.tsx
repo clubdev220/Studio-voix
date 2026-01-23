@@ -1,14 +1,19 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { SERVICES, CURRENCY } from '../constants';
-import { Calendar, CheckCircle, Clock, XCircle, DollarSign, User, TrendingUp, Check, X, Loader2, Bell, Trash2 } from 'lucide-react';
+import { Calendar, CheckCircle, Clock, XCircle, DollarSign, User, TrendingUp, Check, X, Loader2, Bell, Trash2, Sparkles, RefreshCw } from 'lucide-react';
 import { db } from '../firebase';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { Booking, Notification } from '../types';
+import { GoogleGenAI } from "@google/genai";
 
 const AdminDashboard: React.FC = () => {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
+
+  // AI Insights State
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [aiAnalysis, setAiAnalysis] = useState<string | null>(null);
 
   // Notifications State
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -72,25 +77,45 @@ const AdminDashboard: React.FC = () => {
       } catch(e) { console.error("Error deleting", e); }
   };
 
+  // AI Strategic Analysis using Gemini
+  const generateAIAnalysis = async () => {
+    setIsAnalyzing(true);
+    setAiAnalysis(null);
+    try {
+      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+      const stats = `Revenu: ${totalRevenue} CFA, Acomptes: ${totalDeposit} CFA, En attente: ${pendingCount}, Confirmées: ${confirmedCount}, Clients uniques: ${uniqueCustomers}.`;
+      
+      const response = await ai.models.generateContent({
+        model: 'gemini-3-flash-preview',
+        contents: `Analyse ces statistiques de performance pour le studio "Voix d'Afrique" à Ouagadougou et fournis un résumé stratégique de 2 courtes phrases (conseils pro) : ${stats}`,
+      });
+      
+      if (response.text) {
+        setAiAnalysis(response.text.trim());
+      }
+    } catch (err) {
+      console.error("AI Analysis Error:", err);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   // Update booking status
   const handleUpdateStatus = async (id: string, newStatus: 'confirmed' | 'cancelled') => {
-    // UX: On demande confirmation uniquement pour l'annulation/rejet
     if (newStatus === 'cancelled') {
         if(!window.confirm("Êtes-vous sûr de vouloir rejeter ou annuler cette réservation ?")) return;
     }
     
-    setProcessingId(id); // Active l'état de chargement pour cette ligne spécifique
+    setProcessingId(id);
 
     try {
       const bookingRef = doc(db, "bookings", id);
       const booking = bookings.find(b => b.id === id);
       
-      // Mise à jour atomique dans Firestore
       await updateDoc(bookingRef, {
         status: newStatus
       });
 
-      // Create notification for the status change
       await addDoc(collection(db, "notifications"), {
         message: `Statut modifié : La réservation de ${booking?.customerName} est maintenant ${newStatus === 'confirmed' ? 'CONFIRMÉE' : 'ANNULÉE'}.`,
         type: 'status_change',
@@ -101,18 +126,16 @@ const AdminDashboard: React.FC = () => {
       
     } catch (error) {
       console.error("Error updating status:", error);
-      alert("Une erreur est survenue lors de la mise à jour. Veuillez vérifier votre connexion.");
+      alert("Une erreur est survenue lors de la mise à jour.");
     } finally {
-      setProcessingId(null); // Désactive l'état de chargement
+      setProcessingId(null);
     }
   };
 
-  // Stats calculations based on real data
   const totalRevenue = bookings.reduce((acc, b) => b.status !== 'cancelled' ? acc + b.totalPrice : acc, 0);
   const totalDeposit = bookings.reduce((acc, b) => b.status !== 'cancelled' ? acc + b.depositAmount : acc, 0);
   const pendingCount = bookings.filter(b => b.status === 'pending').length;
   const confirmedCount = bookings.filter(b => b.status === 'confirmed').length;
-  // Unique customers approximation by email
   const uniqueCustomers = new Set(bookings.map(b => b.customerEmail)).size;
   
   const unreadNotifications = notifications.filter(n => !n.isRead).length;
@@ -129,12 +152,20 @@ const AdminDashboard: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Tableau de Bord</h1>
-          <p className="text-slate-500">Vue d'ensemble et gestion des réservations du studio</p>
+          <h1 className="text-3xl font-bold text-slate-900">Tableau de Bord Admin</h1>
+          <p className="text-slate-500">Gestion centralisée des activités du studio</p>
         </div>
         
         <div className="flex items-center gap-4">
-            {/* Notifications Dropdown */}
+            <button 
+                onClick={generateAIAnalysis}
+                disabled={isAnalyzing}
+                className="flex items-center gap-2 px-4 py-2 bg-amber-500 text-slate-900 rounded-lg font-bold hover:bg-amber-600 transition-colors shadow-sm disabled:opacity-50"
+            >
+                {isAnalyzing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                {isAnalyzing ? 'Analyse...' : 'Analyse Stratégique IA'}
+            </button>
+
             <div className="relative" ref={notificationRef}>
                 <button 
                     onClick={() => setShowNotifications(!showNotifications)}
@@ -191,12 +222,24 @@ const AdminDashboard: React.FC = () => {
                 )}
             </div>
 
-            <div className="flex items-center space-x-2 text-sm text-slate-500 bg-white p-2 rounded-lg border border-slate-200 shadow-sm">
+            <div className="hidden lg:flex items-center space-x-2 text-sm text-slate-500 bg-white p-2 rounded-lg border border-slate-200 shadow-sm">
                 <Calendar className="w-4 h-4 text-amber-500" />
                 <span className="font-medium">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
             </div>
         </div>
       </div>
+
+      {/* AI Analysis View */}
+      {aiAnalysis && (
+        <div className="mb-8 bg-amber-50 border border-amber-200 p-6 rounded-xl animate-in fade-in slide-in-from-top-4 duration-500">
+            <div className="flex items-center gap-2 mb-2 text-amber-700">
+                <Sparkles className="w-4 h-4" />
+                <span className="text-sm font-bold uppercase tracking-wider">Insight Stratégique (Gemini AI)</span>
+            </div>
+            <p className="text-slate-800 font-medium leading-relaxed italic text-lg">"{aiAnalysis}"</p>
+            <button onClick={() => setAiAnalysis(null)} className="mt-4 text-xs text-amber-600 hover:underline">Masquer l'analyse</button>
+        </div>
+      )}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
@@ -317,9 +360,11 @@ const AdminDashboard: React.FC = () => {
                        <td className="px-6 py-4">
                         <span className={`px-2 py-1 rounded-full text-xs font-bold border inline-flex items-center
                           ${booking.paymentStatus === 'paid_deposit' ? 'bg-blue-50 text-blue-700 border-blue-200' : 
+                            booking.paymentStatus === 'paid_full' ? 'bg-green-50 text-green-700 border-green-200' :
                             'bg-slate-50 text-slate-600 border-slate-200'}
                         `}>
-                          {booking.paymentStatus === 'paid_deposit' ? `Acompte ${booking.depositAmount.toLocaleString()}` : 'Non payé'}
+                          {booking.paymentStatus === 'paid_deposit' ? `Acompte` : 
+                           booking.paymentStatus === 'paid_full' ? 'Réglé' : 'Non payé'}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-right">

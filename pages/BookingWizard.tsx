@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { SERVICES, CURRENCY, DEPOSIT_PERCENTAGE, EMAILJS_CONFIG } from '../constants';
 import { Service, Booking } from '../types';
 import StepIndicator from '../components/StepIndicator';
-import { Calendar, Clock, CreditCard, ChevronLeft, ChevronRight, CheckCircle, ShieldCheck, LogOut, AlertTriangle, Info } from 'lucide-react';
+import { Calendar, Clock, CreditCard, ChevronLeft, ChevronRight, CheckCircle, ShieldCheck, LogOut, AlertTriangle, Info, Sparkles, RefreshCw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp, query, where, getDocs } from 'firebase/firestore';
 import AuthPage from './AuthPage';
 import emailjs from '@emailjs/browser';
+// Import Google GenAI SDK
+import { GoogleGenAI } from "@google/genai";
 
 const timeToDecimal = (time: string): number => {
   const [hours, minutes] = time.split(':').map(Number);
@@ -25,6 +27,9 @@ const BookingWizard: React.FC = () => {
   const [busySlots, setBusySlots] = useState<{start: number, end: number}[]>([]);
   const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [isWeekend, setIsWeekend] = useState(false);
+  
+  // AI State
+  const [isGeneratingNotes, setIsGeneratingNotes] = useState(false);
 
   const [formData, setFormData] = useState({
     phone: '',
@@ -45,6 +50,31 @@ const BookingWizard: React.FC = () => {
   const totalAmount = selectedService ? selectedService.pricePerHour * duration : 0;
   const depositAmount = totalAmount * DEPOSIT_PERCENTAGE;
   const remainingAmount = totalAmount - depositAmount;
+
+  // AI Assistance logic using Gemini
+  const generateAIAssistance = async () => {
+    if (!selectedService) return;
+    setIsGeneratingNotes(true);
+    try {
+      // Initialize Gemini with the provided API key from environment
+      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+      const prompt = `En tant que client réservant une séance de "${selectedService.title}" (Type: ${formData.projectType}) au studio "Voix d'Afrique" à Ouagadougou, rédige une courte note technique professionnelle (20-30 mots max) pour l'ingénieur du son décrivant mes besoins potentiels. Reste direct et professionnel.`;
+      
+      const response = await ai.models.generateContent({
+        model: 'gemini-3-flash-preview',
+        contents: prompt
+      });
+      
+      const text = response.text;
+      if (text) {
+        setFormData(prev => ({ ...prev, notes: text.trim() }));
+      }
+    } catch (err) {
+      console.error("Gemini Error:", err);
+    } finally {
+      setIsGeneratingNotes(false);
+    }
+  };
 
   useEffect(() => {
     if (!selectedDate) {
@@ -70,8 +100,6 @@ const BookingWizard: React.FC = () => {
       setSelectedTime('');
 
       try {
-        // Simplification : On ne filtre que par date. 
-        // Le filtrage du statut "cancelled" se fait côté client juste après.
         const q = query(
           collection(db, "bookings"), 
           where("date", "==", selectedDate)
@@ -82,7 +110,6 @@ const BookingWizard: React.FC = () => {
 
         querySnapshot.forEach((doc) => {
           const data = doc.data() as Booking;
-          // Filtrage client du statut annulé
           if (data.status !== 'cancelled') {
             const start = timeToDecimal(data.time);
             const end = start + data.duration;
@@ -328,10 +355,22 @@ const BookingWizard: React.FC = () => {
             />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-slate-700 mb-1">Notes</label>
+            <div className="flex justify-between items-center mb-1">
+                <label className="block text-sm font-medium text-slate-700">Notes & Attentes</label>
+                <button 
+                    type="button"
+                    onClick={generateAIAssistance}
+                    disabled={isGeneratingNotes || !selectedService}
+                    className="text-[10px] flex items-center gap-1.5 px-2 py-1 bg-amber-50 text-amber-600 hover:bg-amber-100 rounded-full font-bold transition-all disabled:opacity-50"
+                >
+                    {isGeneratingNotes ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                    {isGeneratingNotes ? 'Génération...' : 'Suggérer des notes par IA'}
+                </button>
+            </div>
             <textarea 
               className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"
               rows={3}
+              placeholder="Décrivez votre projet (ex: voix off dynamique, mixage podcast...)"
               value={formData.notes}
               onChange={(e) => setFormData({...formData, notes: e.target.value})}
             ></textarea>

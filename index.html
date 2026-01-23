@@ -1,18 +1,40 @@
+
 <!DOCTYPE html>
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Studio Voix d'Afrique</title>
+    <title>Studio Voix d'Afrique | Réservation</title>
+    
+    <!-- Favicon intégré pour éviter l'erreur 404 -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22%23f59e0b%22><path d=%22M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z%22/><path d=%22M19 10v2a7 7 0 0 1-14 0v-2%22/><line x1=%2212%22 x2=%2212%22 y1=%2219%22 y2=%2222%22/></svg>">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
     <style>
       body {
         font-family: 'Inter', sans-serif;
         background-color: #f8fafc;
       }
+      /* Supprime le flash blanc avant le chargement du splash screen */
+      #root:empty {
+        background-color: #0f172a;
+        min-height: 100vh;
+      }
     </style>
-  <script type="importmap">
+
+    <script>
+      // Shim pour les variables d'environnement sur les serveurs de fichiers statiques (Hostinger)
+      // Si process.env n'est pas injecté par un bundler, on initialise un objet vide pour éviter les crashs.
+      window.process = window.process || {};
+      window.process.env = window.process.env || {};
+      
+      // Note pour l'utilisateur : Sur Hostinger, vous pouvez injecter vos clés ici manuellement
+      // si votre déploiement ne gère pas les variables d'environnement natives.
+    </script>
+
+    <script type="importmap">
 {
   "imports": {
     "lucide-react": "https://esm.sh/lucide-react@^0.562.0",
@@ -23,11 +45,12 @@
     "firebase/auth": "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js",
     "firebase/firestore": "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js",
     "firebase/": "https://esm.sh/firebase@^12.8.0/",
-    "@emailjs/browser": "https://esm.sh/@emailjs/browser@^4.1.0"
+    "@emailjs/browser": "https://esm.sh/@emailjs/browser@^4.1.0",
+    "@google/genai": "https://esm.sh/@google/genai@^1.38.0"
   }
 }
 </script>
-</head>
+  </head>
   <body>
     <div id="root"></div>
   </body>
