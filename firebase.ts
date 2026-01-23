@@ -1,8 +1,8 @@
-import { initializeApp } from 'firebase/app';
+
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
-// On récupère les variables depuis l'objet global window.process.env défini dans index.html
 const env = (window as any).process.env;
 
 const firebaseConfig = {
@@ -14,16 +14,9 @@ const firebaseConfig = {
   appId: env.FIREBASE_APP_ID
 };
 
-// Initialisation sécurisée
-let app;
-try {
-    // Fix: Using the correct modular named export 'initializeApp' from 'firebase/app'
-    app = initializeApp(firebaseConfig);
-} catch (e) {
-    console.error("Erreur critique d'initialisation Firebase. Vérifiez vos clés dans index.html", e);
-    // On initialise avec un objet vide pour éviter de faire crasher les imports suivants
-    app = initializeApp({apiKey: "error"}); 
-}
+// Initialisation de l'App unique
+const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
+// Exportation des services liés à cette instance précise
 export const auth = getAuth(app);
 export const db = getFirestore(app);
