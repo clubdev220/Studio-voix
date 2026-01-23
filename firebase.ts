@@ -1,6 +1,6 @@
 
 import { initializeApp } from 'firebase/app';
-// Fix: Ensure correct named import of getAuth from the modular firebase/auth package
+// Use standard modular import for getAuth from firebase/auth
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 

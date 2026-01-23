@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Lock, AlertCircle, Mail, CheckCircle, MapPin, Phone, Building, ArrowRight, RefreshCw, LogIn } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-// Fix: Consolidate modular auth imports and separate User type for better module resolution
+// Consolidate modular auth imports and ensure standard exported members are used
 import { 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword, 
@@ -10,9 +10,9 @@ import {
   GoogleAuthProvider, 
   signInWithPopup, 
   sendEmailVerification,
-  signOut
+  signOut,
+  User
 } from 'firebase/auth';
-import type { User } from 'firebase/auth';
 import { auth, db } from '../firebase';
 import { doc, setDoc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 
@@ -62,6 +62,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, isEmbedded = false }) =>
     if (!user.emailVerified && user.providerData[0]?.providerId === 'password') {
       const emailToVerify = user.email || '';
       sessionStorage.setItem('pendingVerificationEmail', emailToVerify);
+      // Explicitly call signOut from firebase/auth
       await signOut(auth); // Déconnexion forcée
       
       setPendingEmail(emailToVerify);
@@ -172,6 +173,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, isEmbedded = false }) =>
         // Pas de connexion automatique : Déconnexion immédiate
         const emailToVerify = user.email || '';
         sessionStorage.setItem('pendingVerificationEmail', emailToVerify);
+        // Explicitly call signOut from firebase/auth
         await signOut(auth);
 
         setPendingEmail(emailToVerify);
@@ -468,3 +470,5 @@ const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, isEmbedded = false }) =>
     </div>
   );
 };
+
+export default AuthPage;
