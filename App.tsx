@@ -73,7 +73,7 @@ const AppContent: React.FC = () => {
       case 'admin':
         return isAdmin ? <AdminDashboard /> : <Landing onBookNow={() => setCurrentPage('booking')} />;
       case 'my-bookings':
-        return currentUser ? <ClientDashboard /> : <AuthPage onSuccess={() => setCurrentPage('my-bookings')} />;
+        return currentUser ? <ClientDashboard onBookNow={() => setCurrentPage('booking')} /> : <AuthPage onSuccess={() => setCurrentPage('my-bookings')} />;
       case 'login':
         return <AuthPage onSuccess={() => {
           setCurrentPage(isAdmin ? 'admin' : 'home');

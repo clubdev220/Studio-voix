@@ -6,7 +6,11 @@ import { Booking } from '../types';
 import { CURRENCY } from '../constants';
 import { Calendar, Clock, CreditCard, CheckCircle, Info, Music } from 'lucide-react';
 
-const ClientDashboard: React.FC = () => {
+interface ClientDashboardProps {
+  onBookNow?: () => void;
+}
+
+const ClientDashboard: React.FC<ClientDashboardProps> = ({ onBookNow }) => {
   const { currentUser, userProfile } = useAuth();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,7 +92,7 @@ const ClientDashboard: React.FC = () => {
           </div>
           <h3 className="text-lg font-bold text-slate-800">Aucune réservation</h3>
           <p className="text-slate-500 max-w-xs mx-auto mt-2">Vous n'avez pas encore de séance prévue au studio.</p>
-          <button className="mt-6 bg-amber-500 text-slate-900 px-6 py-2 rounded-lg font-bold">Réserver maintenant</button>
+          <button onClick={onBookNow} className="mt-6 bg-amber-500 text-slate-900 px-6 py-2 rounded-lg font-bold">Réserver maintenant</button>
         </div>
       ) : (
         <div className="grid gap-6">
